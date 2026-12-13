@@ -18,7 +18,7 @@ enum BackgroundFiller {
         let smallHole = scale < 1 ? hole.lanczos(scale: scale) : hole
         let work = smallImage.extent
 
-        let known = smallHole.applyingFilter("CIColorInvert")
+        let known = smallHole.applyingFilter("CIColorInvert", parameters: [:])
         // Premultiply: alpha = how much we trust each pixel (0 inside the hole).
         let weighted = smallImage.masked(by: known)
 
@@ -34,13 +34,13 @@ enum BackgroundFiller {
                 .applyingGaussianBlur(sigma: Double(radius))
                 .cropped(to: work)
             let level = blurred
-                .applyingFilter("CIUnpremultiply")
-                .applyingFilter("CIColorMatrix", [
+                .applyingFilter("CIUnpremultiply", parameters: [:])
+                .applyingFilter("CIColorMatrix", parameters: [
                     "inputAVector": CIVector(x: 0, y: 0, z: 0, w: coarsest ? 0 : 6),
                     "inputBiasVector": CIVector(x: 0, y: 0, z: 0, w: coarsest ? 1 : 0)
                 ])
-                .applyingFilter("CIColorClamp")
-                .applyingFilter("CIPremultiply")
+                .applyingFilter("CIColorClamp", parameters: [:])
+                .applyingFilter("CIPremultiply", parameters: [:])
             filled = filled.map { level.composited(over: $0) } ?? level
         }
 
@@ -51,9 +51,9 @@ enum BackgroundFiller {
             .cropped(to: ext)
 
         // Keep every original pixel outside the hole at full resolution.
-        return image.applyingFilter("CIBlendWithMask", [
+        return image.applyingFilter("CIBlendWithMask", parameters: [
             kCIInputBackgroundImageKey: upscaled,
-            kCIInputMaskImageKey: hole.applyingFilter("CIColorInvert")
+            kCIInputMaskImageKey: hole.applyingFilter("CIColorInvert", parameters: [:])
         ]).cropped(to: ext)
     }
 }

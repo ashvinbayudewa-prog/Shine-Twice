@@ -72,7 +72,7 @@ enum SpatialProcessor {
         if hasSubject {
             // Grow the hole a little so no subject edge color is left in the background.
             let hole = mask
-                .applyingFilter("CIMorphologyMaximum", [kCIInputRadiusKey: max(3, long * 0.008)])
+                .applyingFilter("CIMorphologyMaximum", parameters: [kCIInputRadiusKey: max(3, long * 0.008)])
                 .clampedToExtent()
                 .applyingGaussianBlur(sigma: 2)
                 .cropped(to: ext)

@@ -119,13 +119,13 @@ enum ComicStylizer {
 
         // 1. Flatten detail into shapes while keeping edges crisp.
         let small = src.lanczos(scale: 1 / r.flatten)
-        let flat = src.applyingFilter("CIEdgePreserveUpsampleFilter", [
+        let flat = src.applyingFilter("CIEdgePreserveUpsampleFilter", parameters: [
             "inputSmallImage": small,
             "inputSpatialSigma": 3,
             "inputLumaSigma": 0.15
         ]).cropped(to: work)
 
-        let toned = flat.applyingFilter("CIColorControls", [
+        let toned = flat.applyingFilter("CIColorControls", parameters: [
             kCIInputSaturationKey: r.saturation,
             kCIInputContrastKey: r.contrast,
             kCIInputBrightnessKey: r.brightness
@@ -134,49 +134,49 @@ enum ComicStylizer {
         var base: CIImage
         if r.monochrome {
             // 2a. Ink: cross-hatching where it's dark, paper where it's light.
-            let hatch = toned.applyingFilter("CIHatchedScreen", [
+            let hatch = toned.applyingFilter("CIHatchedScreen", parameters: [
                 kCIInputCenterKey: CIVector(x: 0, y: 0),
                 kCIInputAngleKey: 0.6,
                 kCIInputWidthKey: max(3, workLong / r.dotsPerLongEdge),
                 kCIInputSharpnessKey: 0.6
             ]).cropped(to: work)
-            let lifted = toned.applyingFilter("CIColorControls", [kCIInputBrightnessKey: 0.15])
+            let lifted = toned.applyingFilter("CIColorControls", parameters: [kCIInputBrightnessKey: 0.15])
             base = fade(hatch, amount: r.dotAmount)
-                .applyingFilter("CIMultiplyBlendMode", [kCIInputBackgroundImageKey: lifted])
-                .applyingFilter("CIFalseColor", [
+                .applyingFilter("CIMultiplyBlendMode", parameters: [kCIInputBackgroundImageKey: lifted])
+                .applyingFilter("CIFalseColor", parameters: [
                     "inputColor0": ciColor(r.ink),
                     "inputColor1": ciColor(r.paper)
                 ])
         } else {
             // 2b. Pull colors toward the style's palette.
-            let mapped = toned.applyingFilter("CIColorCubeWithColorSpace", [
+            let mapped = toned.applyingFilter("CIColorCubeWithColorSpace", parameters: [
                 "inputCubeDimension": 32,
                 "inputCubeData": cubeData(palette: r.palette, softness: r.paletteSoftness),
                 "inputColorSpace": RenderContext.shared.srgb
             ])
-            base = r.paletteMix >= 1 ? mapped : toned.applyingFilter("CIDissolveTransition", [
+            base = r.paletteMix >= 1 ? mapped : toned.applyingFilter("CIDissolveTransition", parameters: [
                 kCIInputTargetImageKey: mapped,
                 kCIInputTimeKey: r.paletteMix
             ])
 
             // 3. Halftone dots: bigger in darker areas, as in printed comics.
             if r.dotsPerLongEdge > 0, r.dotAmount > 0 {
-                let dots = toned.applyingFilter("CIDotScreen", [
+                let dots = toned.applyingFilter("CIDotScreen", parameters: [
                     kCIInputCenterKey: CIVector(x: 0, y: 0),
                     kCIInputAngleKey: 0.785,
                     kCIInputWidthKey: max(3, workLong / r.dotsPerLongEdge),
                     kCIInputSharpnessKey: 0.7
                 ]).cropped(to: work)
                 base = fade(dots, amount: r.dotAmount)
-                    .applyingFilter("CIMultiplyBlendMode", [kCIInputBackgroundImageKey: base])
+                    .applyingFilter("CIMultiplyBlendMode", parameters: [kCIInputBackgroundImageKey: base])
             }
-            base = base.applyingFilter("CIMultiplyBlendMode", [
+            base = base.applyingFilter("CIMultiplyBlendMode", parameters: [
                 kCIInputBackgroundImageKey: CIImage(color: ciColor(r.paper)).cropped(to: work)
             ])
         }
 
         // 4. Ink outlines.
-        let lines = flat.applyingFilter("CILineOverlay", [
+        let lines = flat.applyingFilter("CILineOverlay", parameters: [
             "inputNRNoiseLevel": 0.06,
             "inputNRSharpness": 0.7,
             "inputEdgeIntensity": 1.2,
@@ -186,35 +186,35 @@ enum ComicStylizer {
         var lineMask = lines.composited(over: CIImage(color: .white).cropped(to: work))
         let radius = r.lineWeight * unit
         if radius >= 0.5 {
-            lineMask = lineMask.applyingFilter("CIMorphologyMinimum", [kCIInputRadiusKey: radius]).cropped(to: work)
+            lineMask = lineMask.applyingFilter("CIMorphologyMinimum", parameters: [kCIInputRadiusKey: radius]).cropped(to: work)
         }
-        let inkLines = lineMask.applyingFilter("CIFalseColor", [
+        let inkLines = lineMask.applyingFilter("CIFalseColor", parameters: [
             "inputColor0": ciColor(r.ink),
             "inputColor1": CIColor.white
         ])
-        var out = inkLines.applyingFilter("CIMultiplyBlendMode", [kCIInputBackgroundImageKey: base])
+        var out = inkLines.applyingFilter("CIMultiplyBlendMode", parameters: [kCIInputBackgroundImageKey: base])
 
         // 5. Paper grain.
         if r.grain > 0 {
             out = fade(noise(in: work, seed: 0, size: 1), amount: r.grain)
-                .applyingFilter("CIMultiplyBlendMode", [kCIInputBackgroundImageKey: out])
+                .applyingFilter("CIMultiplyBlendMode", parameters: [kCIInputBackgroundImageKey: out])
         }
 
         // 6. Old print: warm tone, dark specks and darker corners.
         if r.aging > 0 {
-            out = out.applyingFilter("CISepiaTone", [kCIInputIntensityKey: 0.3 * r.aging])
+            out = out.applyingFilter("CISepiaTone", parameters: [kCIInputIntensityKey: 0.3 * r.aging])
             let specks = noise(in: work, seed: 1, size: 2.5 * max(1, unit))
-                .applyingFilter("CIColorMatrix", [
+                .applyingFilter("CIColorMatrix", parameters: [
                     "inputRVector": CIVector(x: 40, y: 0, z: 0, w: 0),
                     "inputGVector": CIVector(x: 40, y: 0, z: 0, w: 0),
                     "inputBVector": CIVector(x: 40, y: 0, z: 0, w: 0),
                     "inputBiasVector": CIVector(x: -39, y: -39, z: -39, w: 0)
                 ])
-                .applyingFilter("CIColorClamp")
-                .applyingFilter("CIColorInvert")
+                .applyingFilter("CIColorClamp", parameters: [:])
+                .applyingFilter("CIColorInvert", parameters: [:])
             out = fade(specks, amount: 0.5 * r.aging)
-                .applyingFilter("CIMultiplyBlendMode", [kCIInputBackgroundImageKey: out])
-                .applyingFilter("CIVignette", [kCIInputIntensityKey: 0.8 * r.aging, kCIInputRadiusKey: 1.6])
+                .applyingFilter("CIMultiplyBlendMode", parameters: [kCIInputBackgroundImageKey: out])
+                .applyingFilter("CIVignette", parameters: [kCIInputIntensityKey: 0.8 * r.aging, kCIInputRadiusKey: 1.6])
         }
 
         out = out.cropped(to: work)
@@ -223,7 +223,7 @@ enum ComicStylizer {
 
     /// Softens a black-and-white texture: 1 - amount * (1 - texture).
     private static func fade(_ texture: CIImage, amount: CGFloat) -> CIImage {
-        texture.applyingFilter("CIColorMatrix", [
+        texture.applyingFilter("CIColorMatrix", parameters: [
             "inputRVector": CIVector(x: amount, y: 0, z: 0, w: 0),
             "inputGVector": CIVector(x: 0, y: amount, z: 0, w: 0),
             "inputBVector": CIVector(x: 0, y: 0, z: amount, w: 0),

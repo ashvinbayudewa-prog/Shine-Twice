@@ -60,7 +60,7 @@ extension CIImage {
     /// Copies the red channel into RGB and makes it opaque, so any single-channel
     /// buffer behaves as a plain grayscale mask.
     var grayFromRed: CIImage {
-        applyingFilter("CIColorMatrix", [
+        applyingFilter("CIColorMatrix", parameters: [
             "inputRVector": CIVector(x: 1, y: 0, z: 0, w: 0),
             "inputGVector": CIVector(x: 1, y: 0, z: 0, w: 0),
             "inputBVector": CIVector(x: 1, y: 0, z: 0, w: 0),
@@ -71,7 +71,7 @@ extension CIImage {
 
     /// Keeps this image where `mask` is white and makes it transparent elsewhere.
     func masked(by mask: CIImage) -> CIImage {
-        applyingFilter("CIBlendWithMask", [
+        applyingFilter("CIBlendWithMask", parameters: [
             kCIInputBackgroundImageKey: CIImage.empty(),
             kCIInputMaskImageKey: mask
         ]).cropped(to: extent)
