@@ -19,7 +19,7 @@ jobs:
   # One job on one Mac: compile check first (needs no Apple account),
   # then, when the App Store Connect secrets are set, a signed upload to TestFlight.
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 60
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
