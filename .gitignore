@@ -1,0 +1,7 @@
+.DS_Store
+xcuserdata/
+DerivedData/
+build/
+*.xcarchive
+# The depth model is downloaded by the cloud build (ci/download-depth-model.sh).
+*.mlpackage
