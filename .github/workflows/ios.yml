@@ -28,7 +28,7 @@ jobs:
           xcode-version: latest-stable
 
       - name: Download Apple's depth model
-        run: ci/download-depth-model.sh
+        run: bash ci/download-depth-model.sh
 
       - name: Build
         run: |
@@ -72,10 +72,10 @@ jobs:
 
       - name: Download Apple's depth model
         if: steps.secrets.outputs.ready == 'true'
-        run: ci/download-depth-model.sh
+        run: bash ci/download-depth-model.sh
 
       - name: Archive and upload to TestFlight
         if: steps.secrets.outputs.ready == 'true'
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-        run: ci/testflight.sh
+        run: bash ci/testflight.sh
