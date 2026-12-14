@@ -34,6 +34,9 @@ jobs:
         with:
           xcode-version: latest-stable
 
+      - name: Install Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain || true
+
       - name: Download Apple's depth model
         run: bash ci/download-depth-model.sh
 
